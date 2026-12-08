@@ -1,0 +1,17 @@
+# O repo inclui só app/ e proxy/ (slides/ e midia/ são de outra sessão)
+/*
+!/app/
+!/proxy/
+!/.gitignore
+!/README.md
+!/checar-segredos.sh
+
+node_modules/
+.env*
+!.env.example
+.dev.vars*
+tokens-alunos.csv
+kv-hashes.json
+*.db
+*.db-*
+.wrangler/

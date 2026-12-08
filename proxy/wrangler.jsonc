@@ -1,0 +1,19 @@
+{
+	"name": "pda-rag-proxy",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": false,
+	"observability": { "enabled": true },
+	"ai": { "binding": "AI", "remote": true },
+	"kv_namespaces": [{ "binding": "TOKENS", "id": "b239e26a850242e8903571884d2011fa" }],
+	"durable_objects": { "bindings": [{ "name": "COTA", "class_name": "Cota" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cota"] }],
+	"vars": {
+		"MODELOS_PERMITIDOS": "claude-haiku-5-5",
+		"TETO_TOKENS_REQ": "1024",
+		"TETO_TOKENS_DIA": "200000",
+		"REQS_POR_MINUTO": "20",
+		"MAX_BYTES": "200000"
+	}
+}

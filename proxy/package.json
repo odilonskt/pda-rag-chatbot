@@ -1,0 +1,15 @@
+{
+  "name": "pda-rag-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs",
+    "tokens": "node scripts/gerar-tokens.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
