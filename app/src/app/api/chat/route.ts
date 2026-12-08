@@ -2,7 +2,7 @@ import { convertToModelMessages, createUIMessageStream, createUIMessageStreamRes
 import { getModelConfig } from "@/lib/provider";
 import { friendlyAIError } from "@/lib/ai-errors";
 import { obterBot } from "@/lib/rag/store";
-import { buscar } from "@/lib/rag/search";
+import { buscar, MODOS, type Modo } from "@/lib/rag/search";
 import { montarSistema } from "@/lib/rag/prompt";
 
 export const runtime = "nodejs";
@@ -14,7 +14,8 @@ function ultimaPergunta(messages: UIMessage[]): string {
 }
 
 export async function POST(req: Request) {
-  const { messages, botId }: { messages: UIMessage[]; botId: string } = await req.json();
+  const { messages, botId, modo: modoPedido }: { messages: UIMessage[]; botId: string; modo?: Modo } = await req.json();
+  const modo: Modo = MODOS.includes(modoPedido as Modo) ? (modoPedido as Modo) : "hibrido";
   const bot = obterBot(botId);
   if (!bot) return Response.json({ error: "bot não existe" }, { status: 404 });
   const pergunta = ultimaPergunta(messages);
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
     return Response.json({ error: (e as Error).message }, { status: 500 });
   }
 
-  const trechos = await buscar(botId, pergunta, { k: 5 });
+  const trechos = await buscar(botId, pergunta, { k: 5, modo });
 
   const stream = createUIMessageStream({
     execute: async ({ writer }) => {

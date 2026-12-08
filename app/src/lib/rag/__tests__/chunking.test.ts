@@ -38,3 +38,11 @@ describe("chunkText", () => {
     expect(c.map((x) => x.indice)).toEqual(c.map((_, i) => i));
   });
 });
+
+describe("chunkText com markdown", () => {
+  test("cada título abre um chunk novo", () => {
+    const md = "# Guia\n\nIntro.\n\n## Plano A\n\nCusta R$ 10.\n\n## Plano B\n\nCusta R$ 20.";
+    const c = chunkText(md, { tamanho: 500 });
+    expect(c.map((x) => x.texto.split("\n")[0])).toEqual(["# Guia", "## Plano A", "## Plano B"]);
+  });
+});

@@ -26,10 +26,19 @@ O ponto adicional de Wi-Fi mesh custa R$ 19,90 por mês. O IP fixo custa R$ 30,0
 
 Os códigos aparecem na luz LOS e no aplicativo NuvemFibra.
 
-- E-4012: sinal óptico baixo. Peça para o cliente conferir se o cabo amarelo não está dobrado; se persistir, abra chamado de nível 2.
-- E-4021: falha de autenticação PPPoE. Reenvie a configuração pelo painel e reinicie o roteador.
-- E-4102: firmware desatualizado. A atualização é automática às 3h; não desligue o roteador nesse horário.
-- E-5003: rompimento de fibra na rua. Abra chamado de campo com prioridade alta; prazo de reparo de até 24 horas.
+Código E-4012: sinal óptico baixo. Peça para o cliente conferir se o cabo amarelo não está dobrado; se persistir, abra chamado de nível 2.
+
+Código E-4021: falha de autenticação PPPoE. Reenvie a configuração pelo painel e reinicie o roteador.
+
+Código E-4102: firmware desatualizado. A atualização é automática às 3h; não desligue o roteador nesse horário.
+
+Código E-4120: temperatura alta no roteador. Oriente a tirar o aparelho de dentro de armários e longe de outros eletrônicos.
+
+Código E-4201: limite de dispositivos conectados atingido (64). Oriente a desconectar aparelhos que não estão em uso.
+
+Código E-5003: rompimento de fibra na rua. Abra chamado de campo com prioridade alta; prazo de reparo de até 24 horas.
+
+Código E-5030: manutenção programada na região. Informe o horário de término que aparece no painel; não abra chamado.
 
 ## Prazos de atendimento
 

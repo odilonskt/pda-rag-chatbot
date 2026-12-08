@@ -4,6 +4,7 @@ import { chunkText } from "./chunking";
 import type { Fonte } from "./extract";
 import { getEmbedder, type Embedder } from "./embeddings";
 import { inserirChunk, inserirDoc, inserirVetor, travarEmbedder } from "./store";
+import { indexarBm25 } from "./bm25";
 
 export const ETAPAS = ["extrair", "chunks", "contextualizar", "embedar", "indexar"] as const;
 export type Etapa = (typeof ETAPAS)[number];
@@ -53,7 +54,9 @@ export async function ingerir(botId: string, fonte: Fonte, opts: OpcoesIngestao 
   chunks.forEach((c, i) => {
     const id = inserirChunk(botId, docId, c.indice, c.texto, contextos[i]);
     inserirVetor(emb.dims, id, botId, vetores[i]);
+    // BM25 indexa o mesmo texto que foi embedado (com contexto, se houver)
+    indexarBm25(id, botId, contextos[i] ? `${contextos[i]}\n\n${c.texto}` : c.texto);
   });
-  passo("indexar", "ok", `SQLite: ${chunks.length} linhas + vec_${emb.dims}`);
+  passo("indexar", "ok", `SQLite: ${chunks.length} linhas · vec_${emb.dims} (vetor) + chunks_fts (BM25)`);
   return { docId, chunks: chunks.length };
 }

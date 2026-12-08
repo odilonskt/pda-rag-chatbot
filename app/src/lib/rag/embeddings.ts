@@ -16,9 +16,21 @@ export interface Embedder {
 
 const LOTE = 50;
 
+// 429 (limite por minuto do proxy ou do provedor): espera e tenta de novo, até 3 vezes
+async function comRetry<T>(fn: () => Promise<T>, tentativas = 3): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tentativas || !/ 429/.test(String(e))) throw e;
+      await new Promise((r) => setTimeout(r, 5000 * (i + 1)));
+    }
+  }
+}
+
 async function emLotes(textos: string[], fn: (lote: string[]) => Promise<number[][]>) {
   const out: number[][] = [];
-  for (let i = 0; i < textos.length; i += LOTE) out.push(...(await fn(textos.slice(i, i + LOTE))));
+  for (let i = 0; i < textos.length; i += LOTE) out.push(...(await comRetry(() => fn(textos.slice(i, i + LOTE)))));
   return out;
 }
 

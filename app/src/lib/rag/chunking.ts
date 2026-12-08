@@ -61,6 +61,12 @@ export function chunkText(texto: string, opts: OpcoesChunk = {}): Chunk[] {
     inicio = Math.max(0, cursor - atual.length);
   };
   for (const p of pedacos) {
+    // título markdown abre chunk novo, sem sobreposição: cada seção fica inteira quando cabe
+    if (/^#{1,6}\s/.test(p) && atual.trim()) {
+      fechar();
+      atual = "";
+      inicio = cursor;
+    }
     if (atual && (atual + "\n\n" + p).length > tamanho) fechar();
     atual = atual ? atual + "\n\n" + p : p;
     cursor += p.length + 2;

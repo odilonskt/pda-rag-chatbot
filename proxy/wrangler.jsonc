@@ -13,7 +13,7 @@
 		"MODELOS_PERMITIDOS": "claude-haiku-5-5",
 		"TETO_TOKENS_REQ": "1024",
 		"TETO_TOKENS_DIA": "200000",
-		"REQS_POR_MINUTO": "20",
+		"REQS_POR_MINUTO": "60",
 		"MAX_BYTES": "200000"
 	}
 }
