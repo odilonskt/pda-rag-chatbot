@@ -4,6 +4,7 @@
 !/proxy/
 !/.gitignore
 !/README.md
+!/GUIA-DO-ALUNO.md
 !/checar-segredos.sh
 
 node_modules/
