@@ -5,6 +5,9 @@ import type { Fonte } from "./extract";
 import { getEmbedder, type Embedder } from "./embeddings";
 import { inserirChunk, inserirDoc, inserirVetor, travarEmbedder } from "./store";
 import { indexarBm25 } from "./bm25";
+import { contextualizar } from "./contextual";
+import { getModelConfig } from "../provider";
+import type { LanguageModel } from "ai";
 
 export const ETAPAS = ["extrair", "chunks", "contextualizar", "embedar", "indexar"] as const;
 export type Etapa = (typeof ETAPAS)[number];
@@ -19,6 +22,8 @@ export interface EventoIngestao {
 export interface OpcoesIngestao {
   embedder?: Embedder;
   tamanhoChunk?: number;
+  contextual?: boolean; // padrão: CONTEXTUAL=1 no .env
+  modeloContexto?: LanguageModel;
   onEvento?: (e: EventoIngestao) => void;
 }
 
@@ -38,8 +43,33 @@ export async function ingerir(botId: string, fonte: Fonte, opts: OpcoesIngestao 
   const chunks = chunkText(fonte.texto, { tamanho: opts.tamanhoChunk });
   passo("chunks", "ok", `${chunks.length} chunks de até ${opts.tamanhoChunk ?? 500} caracteres`);
 
-  passo("contextualizar", "pulado", "desligado (chega no degrau 3)");
-  const contextos: (string | null)[] = chunks.map(() => null);
+  let contextos: (string | null)[] = chunks.map(() => null);
+  const ligado = opts.contextual ?? process.env.CONTEXTUAL === "1";
+  if (!ligado) {
+    passo("contextualizar", "pulado", "desligado (CONTEXTUAL=0)");
+  } else {
+    let modelo = opts.modeloContexto;
+    let nome = "modelo de teste";
+    if (!modelo) {
+      const cfg = getModelConfig();
+      modelo = cfg.model;
+      nome = `${cfg.provider}/${cfg.modelId}`;
+    }
+    passo("contextualizar", "rodando", `0/${chunks.length} · ${nome}`);
+    const r = await contextualizar(
+      fonte.texto,
+      chunks.map((c) => c.texto),
+      modelo,
+      { onProgresso: (n, u) => ev({ etapa: "contextualizar", status: "rodando", detalhe: `${n}/${chunks.length} · cache lido ${u.cacheLeitura} tok · gravado ${u.cacheEscrita} tok` }) }
+    );
+    contextos = r.contextos;
+    const u = r.uso;
+    passo(
+      "contextualizar",
+      "ok",
+      `${u.chamadas} chamadas · entrada ${u.entrada} tok · cache gravado ${u.cacheEscrita} · cache lido ${u.cacheLeitura} · saída ${u.saida} · ${nome}`
+    );
+  }
 
   passo("embedar", "rodando");
   travarEmbedder(botId, emb.id, emb.dims);

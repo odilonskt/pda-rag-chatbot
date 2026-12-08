@@ -16,6 +16,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const form = await req.formData();
   const arquivo = form.get("arquivo");
   const url = form.get("url");
+  const ctx = form.get("contextual");
+  const contextual = ctx === null ? undefined : ctx === "1";
 
   const enc = new TextEncoder();
   const stream = new ReadableStream({
@@ -33,7 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         } else {
           throw new Error("envie um arquivo ou uma URL");
         }
-        const r = await ingerir(id, fonte, { onEvento: enviar });
+        const r = await ingerir(id, fonte, { onEvento: enviar, contextual });
         enviar({ fim: true, ...r, nome: fonte.nome });
       } catch (e) {
         enviar({ erro: (e as Error).message });

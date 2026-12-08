@@ -156,12 +156,14 @@ function Conhecimento({ bot, onMudou }: { bot: Bot & { docs: Doc[] }; onMudou: (
   const [msg, setMsg] = useState<string | null>(null);
   const [rodando, setRodando] = useState(false);
   const [url, setUrl] = useState("");
+  const [contextual, setContextual] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function enviar(form: FormData) {
     setRodando(true);
     setEventos({});
     setMsg(null);
+    form.set("contextual", contextual ? "1" : "0");
     const r = await fetch(`/api/bots/${bot.id}/ingest`, { method: "POST", body: form });
     const leitor = r.body!.getReader();
     const dec = new TextDecoder();
@@ -208,7 +210,13 @@ function Conhecimento({ bot, onMudou }: { bot: Bot & { docs: Doc[] }; onMudou: (
           </button>
         </div>
         <div className="rounded-lg border border-dashed border-white/15 p-4">
-          <div className="text-xs uppercase tracking-wider text-zinc-500">Adicionar à base de conhecimento</div>
+          <div className="flex items-center text-xs uppercase tracking-wider text-zinc-500">
+            Adicionar à base de conhecimento
+            <label className="ml-auto flex items-center gap-1.5 normal-case tracking-normal text-zinc-300">
+              <input type="checkbox" checked={contextual} onChange={(e) => setContextual(e.target.checked)} aria-label="Contextual retrieval" />
+              contextual retrieval
+            </label>
+          </div>
           <div className="mt-3 flex gap-2">
             <input
               ref={inputRef}
