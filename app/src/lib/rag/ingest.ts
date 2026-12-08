@@ -71,12 +71,12 @@ export async function ingerir(botId: string, fonte: Fonte, opts: OpcoesIngestao 
     );
   }
 
+  // vetor e BM25 indexam o mesmo texto: contexto (se houver) + chunk
+  const paraIndexar = chunks.map((c, i) => (contextos[i] ? `${contextos[i]}\n\n${c.texto}` : c.texto));
+
   passo("embedar", "rodando");
   travarEmbedder(botId, emb.id, emb.dims);
-  const vetores = await emb.embed(
-    chunks.map((c, i) => (contextos[i] ? `${contextos[i]}\n\n${c.texto}` : c.texto)),
-    "documento"
-  );
+  const vetores = await emb.embed(paraIndexar, "documento");
   passo("embedar", "ok", `${vetores.length} vetores · ${emb.dims} dims · ${emb.id}`);
 
   passo("indexar", "rodando");
@@ -84,8 +84,7 @@ export async function ingerir(botId: string, fonte: Fonte, opts: OpcoesIngestao 
   chunks.forEach((c, i) => {
     const id = inserirChunk(botId, docId, c.indice, c.texto, contextos[i]);
     inserirVetor(emb.dims, id, botId, vetores[i]);
-    // BM25 indexa o mesmo texto que foi embedado (com contexto, se houver)
-    indexarBm25(id, botId, contextos[i] ? `${contextos[i]}\n\n${c.texto}` : c.texto);
+    indexarBm25(id, botId, paraIndexar[i]);
   });
   passo("indexar", "ok", `SQLite: ${chunks.length} linhas · vec_${emb.dims} (vetor) + chunks_fts (BM25)`);
   return { docId, chunks: chunks.length };

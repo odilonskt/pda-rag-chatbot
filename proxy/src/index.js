@@ -196,7 +196,8 @@ async function anthropic(corpo, env, cota, cfg, r, ctx) {
 				ctx.waitUntil(cota.registrar(t));
 			},
 		});
-		resp.body.pipeTo(writable);
+		// se o cliente desconectar no meio, o pipe rejeita: registra em vez de virar erro não tratado
+		resp.body.pipeTo(writable).catch((e) => log({ reqId: r.reqId, aluno: r.aluno, evento: "stream_interrompido", erro: String(e).slice(0, 200) }));
 		return new Response(readable, { headers: { "content-type": "text/event-stream", "x-proxy-req": r.reqId } });
 	}
 	const json = await resp.json();

@@ -62,13 +62,13 @@ function workersAiEmbedder(env: NodeJS.ProcessEnv): Embedder {
     dims: 1024,
     async embed(textos) {
       return emLotes(textos, async (lote) => {
-        if (proxy && env.PDA_TOKEN) {
+        if (temProxy(env)) {
           const r = await fetch(`${proxy}/v1/embed`, {
             method: "POST",
             headers: { authorization: `Bearer ${env.PDA_TOKEN}`, "content-type": "application/json" },
             body: JSON.stringify({ textos: lote }),
           });
-          const j = await r.json();
+          const j = await lerJson(r);
           if (!r.ok) throw new Error(`proxy /v1/embed ${r.status}: ${j?.error?.message ?? ""}`);
           return j.vetores;
         }
@@ -80,7 +80,7 @@ function workersAiEmbedder(env: NodeJS.ProcessEnv): Embedder {
             body: JSON.stringify({ text: lote }),
           }
         );
-        const j = await r.json();
+        const j = await lerJson(r);
         if (!r.ok || !j.success) throw new Error(`Workers AI ${r.status}: ${JSON.stringify(j.errors ?? j).slice(0, 200)}`);
         return j.result.data;
       });
@@ -100,7 +100,7 @@ function voyageEmbedder(env: NodeJS.ProcessEnv): Embedder {
           headers: { authorization: `Bearer ${env.VOYAGE_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ input: lote, model: modelo, input_type: tipo === "consulta" ? "query" : "document" }),
         });
-        const j = await r.json();
+        const j = await lerJson(r);
         if (!r.ok) throw new Error(`Voyage ${r.status}: ${JSON.stringify(j).slice(0, 200)}`);
         return j.data.map((d: { embedding: number[] }) => d.embedding);
       });
@@ -128,11 +128,23 @@ function localEmbedder(): Embedder {
   };
 }
 
+const temProxy = (env: NodeJS.ProcessEnv) => Boolean(env.PDA_PROXY_URL && env.PDA_TOKEN);
+const temCloudflare = (env: NodeJS.ProcessEnv) => Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN);
+
+// Resposta de erro nem sempre é JSON (ex.: 502 em HTML): não deixa o JSON.parse esconder o status.
+async function lerJson(r: Response) {
+  const txt = await r.text();
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return { error: { message: txt.slice(0, 200) } };
+  }
+}
+
 export function resolverEmbedProvider(env: NodeJS.ProcessEnv = process.env): string {
   const pedido = env.EMBED_PROVIDER?.trim().toLowerCase();
   if (pedido) return pedido;
-  if (env.PDA_PROXY_URL && env.PDA_TOKEN) return "workers-ai";
-  if (env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN) return "workers-ai";
+  if (temProxy(env) || temCloudflare(env)) return "workers-ai";
   return "mock";
 }
 
@@ -140,7 +152,7 @@ export function getEmbedder(env: NodeJS.ProcessEnv = process.env): Embedder {
   const p = resolverEmbedProvider(env);
   switch (p) {
     case "workers-ai":
-      if (!(env.PDA_PROXY_URL && env.PDA_TOKEN) && !(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN)) {
+      if (!temProxy(env) && !temCloudflare(env)) {
         throw new Error("EMBED_PROVIDER=workers-ai precisa de PDA_PROXY_URL + PDA_TOKEN (ou CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN)");
       }
       return workersAiEmbedder(env);

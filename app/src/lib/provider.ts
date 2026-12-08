@@ -82,9 +82,11 @@ export interface ModelConfig {
   model: LanguageModel;
 }
 
+const modeloEscolhido = (provider: ProviderId, env: Env) => env.AI_MODEL?.trim() || DEFAULT_MODELS[provider];
+
 export function getModelConfig(env: Env = process.env): ModelConfig {
   const provider = resolveProvider(env);
-  const modelId = env.AI_MODEL?.trim() || DEFAULT_MODELS[provider];
+  const modelId = modeloEscolhido(provider, env);
   return { provider, modelId, model: buildModel(provider, modelId, env) };
 }
 
@@ -97,7 +99,7 @@ export interface ActiveModelInfo {
 export function getActiveModelInfo(env: Env = process.env): ActiveModelInfo {
   try {
     const provider = resolveProvider(env);
-    return { provider, modelId: env.AI_MODEL?.trim() || DEFAULT_MODELS[provider] };
+    return { provider, modelId: modeloEscolhido(provider, env) };
   } catch (error) {
     return { provider: (env.AI_PROVIDER?.trim().toLowerCase() || "mock") as ProviderId, modelId: "não configurado", error: (error as Error).message };
   }

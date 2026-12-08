@@ -41,7 +41,7 @@ export function validarUrl(url: string): string | null {
     return "URL inválida";
   }
   if (!/^https?:$/.test(u.protocol)) return "só http(s)";
-  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?)/.test(u.hostname)) return "endereço interno bloqueado";
+  if (/^(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[(::1|f[cd]|fe80))/.test(u.hostname)) return "endereço interno bloqueado";
   return null;
 }
 

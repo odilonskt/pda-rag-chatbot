@@ -13,6 +13,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const corpo = await req.json().catch(() => ({}));
   if (!obterBot(id)) return Response.json({ erro: "bot não existe" }, { status: 404 });
-  atualizarBot(id, String(corpo.nome ?? "").slice(0, 60), String(corpo.instrucoes ?? "").slice(0, 4000));
+  const nome = String(corpo.nome ?? "").trim();
+  if (!nome || nome.length > 60) return Response.json({ erro: "nome de 1 a 60 caracteres" }, { status: 400 });
+  atualizarBot(id, nome, String(corpo.instrucoes ?? "").slice(0, 4000));
   return Response.json(obterBot(id));
 }

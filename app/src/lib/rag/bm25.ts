@@ -3,20 +3,21 @@
 import type { DatabaseSync } from "node:sqlite";
 import { abrirBanco, registrarGanchoApagar } from "./store";
 
+// Registrado ao carregar o módulo (e não na primeira busca): assim apagar um doc logo
+// depois de reiniciar o servidor também limpa o índice BM25.
+registrarGanchoApagar((ids) => {
+  const db = abrirBanco();
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'chunks_fts'").get()) return;
+  for (const id of ids) db.prepare("DELETE FROM chunks_fts WHERE rowid = ?").run(id);
+});
+
 let prontoEm: DatabaseSync | null = null;
-let gancho = false;
 function tabela() {
   const db = abrirBanco();
   if (prontoEm === db) return;
   // remove_diacritics: "promoção" casa com "promocao"; tokenchars "-": E-4012 fica um termo só
   db.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     texto, bot_id UNINDEXED, tokenize = "unicode61 remove_diacritics 2 tokenchars '-'")`);
-  if (!gancho) {
-    registrarGanchoApagar((ids) => {
-      for (const id of ids) abrirBanco().prepare("DELETE FROM chunks_fts WHERE rowid = ?").run(id);
-    });
-    gancho = true;
-  }
   prontoEm = db;
 }
 
