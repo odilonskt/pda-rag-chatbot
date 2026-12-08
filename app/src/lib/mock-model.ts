@@ -31,7 +31,7 @@ export function respostaMock(prompt: LanguageModelV4Prompt): string {
   }
   const fonte = tudo.match(/<fonte id="(\d+)"[^>]*>\s*([\s\S]*?)\s*<\/fonte>/);
   if (!fonte) return "Não encontrei isso na base de conhecimento deste bot.";
-  const trecho = fonte[2].replace(/\s+/g, " ").slice(0, 220).trim();
+  const trecho = fonte[2].replace(/<\/?documento>/g, "").replace(/\s+/g, " ").slice(0, 220).trim();
   return `(modo mock, sem chave) Segundo a fonte [${fonte[1]}]: "${trecho}…"`;
 }
 
