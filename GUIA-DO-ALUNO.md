@@ -229,7 +229,8 @@ O repositório já traz um exemplo: `exemplos/faq-suporte-com-injecao.md`, com u
 |---|---|
 | `fetch failed` ou erro do proxy | seu `.env.local` é o antigo: refaça `cp .env.example .env.local` e cole a chave |
 | `invalid x-api-key` (401) | a chave foi colada errada |
-| erro 429 | muita gente ao mesmo tempo; espere um minuto |
+| erro 429 | muitos pedidos ao mesmo tempo; espere um minuto |
+| erro de saldo ou limite de gasto | o saldo da turma acabou; avise a professora e use `AI_PROVIDER=mock` |
 | `bot atendente-nuvemfibra já existe` | `rm -rf data && npm run seed` |
 | resposta igual depois de trocar de tag | faltou reingerir: `rm -rf data && npm run seed` |
 | `Your local changes ... would be overwritten` ao trocar de tag | use `git checkout -f <tag>` (descarta a edição do lab anterior) |
