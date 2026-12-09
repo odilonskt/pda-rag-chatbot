@@ -54,7 +54,7 @@ export async function POST(req: Request) {
         messages: await convertToModelMessages(messages.slice(-8)),
         // Modelos Claude 5.x raciocinam antes de responder, e esse raciocínio conta no limite.
         // Com 800 tokens o raciocínio esgotava o limite e a resposta vinha vazia (finishReason "length").
-        maxOutputTokens: 200000,
+        maxOutputTokens: 45000,
         providerOptions: { anthropic: { effort: "low" } },
         maxRetries: 3,
       });

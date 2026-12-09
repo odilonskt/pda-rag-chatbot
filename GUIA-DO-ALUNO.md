@@ -63,6 +63,8 @@ npm run dev         # http://localhost:3100
 - **Proxy:** um servidor no meio do caminho entre o app e a Anthropic. Escondia a chave e limitava o gasto de cada pessoa. Nesta aula o app chama a Anthropic direto. Num projeto com usuários, a chave volta para um servidor.
 - **Cloudflare:** a empresa que emprestava o computador onde o proxy rodava. Proxy é a função; Cloudflare é um dos lugares onde ele pode rodar.
 
+**Segunda parte da aula:** coloque o seu próprio agente no ar com o [passo a passo da Cloudflare](https://github.com/oliviasmim/pda-rag-chatbot/blob/main/worker/README.md).
+
 Daqui para a frente, fique na `main`, que tem todos os degraus juntos. As tags abaixo são para consultar o código de cada etapa; nelas o modelo de embedding baixa inteiro (470 MB).
 
 ## Trocar de degrau (sempre igual)

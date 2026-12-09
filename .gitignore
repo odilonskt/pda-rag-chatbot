@@ -2,6 +2,7 @@
 /*
 !/app/
 !/proxy/
+!/worker/
 !/.gitignore
 !/README.md
 !/GUIA-DO-ALUNO.md
