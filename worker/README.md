@@ -40,6 +40,8 @@ npm run deploy
 
 Na primeira vez, o terminal pede para você escolher um subdomínio `workers.dev`, que é o seu pedaço de endereço. Evite colocar seu nome completo, porque ele fica público.
 
+![Terminal com o deploy](prints/t1-deploy.gif)
+
 No fim aparece um endereço como `https://meu-agente.SEU-SUBDOMINIO.workers.dev`. Se ele não abrir na hora, espere um minuto.
 
 **Pronto quando:** o endereço abre no seu celular e mostra "Olá! Este código está rodando na Cloudflare."
@@ -58,6 +60,8 @@ O primeiro comando troca o `src/index.js` pela versão com IA. O segundo roda no
 ```bash
 npm run deploy
 ```
+
+<img src="prints/w2-roteador-recorte.png" width="330" alt="O agente responde o preço"> <img src="prints/w2-geladeira-recorte.png" width="330" alt="O agente diz que não sabe">
 
 Olhe três partes do código:
 
@@ -97,13 +101,15 @@ npx wrangler tail
 
 **Pronto quando:** a senha errada é barrada, a certa responde, e as duas tentativas aparecem no terminal.
 
+<img src="prints/w3-senha-errada-recorte.png" width="330" alt="Senha errada"> <img src="prints/w3-senha-certa-recorte.png" width="330" alt="Senha certa">
+
 ## Se der errado
 
 | o que aparece | o que fazer |
 |---|---|
 | pede para confirmar o e-mail | abra o e-mail da Cloudflare, confirme e publique de novo |
 | `Failed to start the remote proxy session` | faltou `npx wrangler login` |
-| endereço não abre | espere um minuto e tente de novo |
+| endereço não abre, dá `error code: 1042` ou mostra a versão antiga | espere um minuto e tente de novo |
 | `falta criar a SENHA` | rode `npx wrangler secret put SENHA` |
 | `npm run dev` sempre recusa a senha | crie um arquivo `.dev.vars` com a linha `SENHA=teste123` e reinicie |
 | erro em toda pergunta | veja o motivo com `npx wrangler tail`; pode ser a cota diária, que zera às 21h de Brasília |
