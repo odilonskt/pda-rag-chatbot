@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "evals": "tsx --env-file-if-exists=.env.local scripts/evals.mts",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.mts",
-    "telas": "node scripts/telas.mjs"
+    "recomecar": "node -e \"require('fs').rmSync('data',{recursive:true,force:true})\" && npm run seed",
+    "parecidos": "tsx --env-file-if-exists=.env.local scripts/parecidos.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.105",

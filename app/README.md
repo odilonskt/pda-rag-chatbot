@@ -3,7 +3,7 @@
 Chatbots estilo ManyChat com base de conhecimento (RAG). Material da semana 14 da Especialização em IA da PDA.
 
 - `app/` (esta pasta): Next 16 + AI SDK 7. Vários bots (nome, instruções, base própria), upload de PDF/MD/TXT/URL com a ingestão etapa por etapa, chat com streaming, citações clicáveis e painel de depuração.
-- `proxy/`: Cloudflare Worker da turma. Guarda a chave da Anthropic e dá a cada aluno um token pessoal com teto de uso.
+- `proxy/`: exemplo de Cloudflare Worker que guarda a chave e limita o uso por pessoa. Está desligado; o app chama a Anthropic direto.
 
 ## Degraus (tags)
 
@@ -23,7 +23,7 @@ Precisa de Node 22.5+ (usa o `node:sqlite` nativo).
 
 ```bash
 git clone <url-do-repo> && cd pda-rag-chatbot/app
-cp .env.example .env.local      # cole PDA_PROXY_URL e o seu PDA_TOKEN
+cp .env.example .env.local      # cole a ANTHROPIC_API_KEY
 npm install
 npm test                        # 45 testes, com mock, sem chave
 npm run seed                    # cria o bot "Atendente NuvemFibra" com os exemplos/
@@ -31,14 +31,14 @@ npm run dev                     # http://localhost:3100
 npm run evals                   # placar de recuperação + fidelidade
 ```
 
-Sem token? Use `AI_PROVIDER=mock` e `EMBED_PROVIDER=mock`: tudo roda sem chave (as respostas do mock só repetem o 1º trecho).
+Sem chave? Use `AI_PROVIDER=mock` e `EMBED_PROVIDER=mock`: tudo roda sem chave (as respostas do mock só repetem o 1º trecho).
 
 ## Provedores (trocáveis no .env)
 
 | | padrão | alternativas |
 |---|---|---|
-| chat | `anthropic` pelo proxy (`claude-haiku-5-5`) | `workers-ai` (Gemma 4, grátis, pelo mesmo proxy), `google` (AI Studio), `groq`, `mock` |
-| embeddings | `workers-ai` `@cf/baai/bge-m3` (1024 dims) pelo proxy | `voyage` (`voyage-4-lite`), `local` (transformers.js, `npm i @huggingface/transformers`), `mock` |
+| chat | `anthropic` direto (`claude-haiku-5-5`) | `workers-ai` (Gemma 4, grátis, pelo mesmo proxy), `google` (AI Studio), `groq`, `mock` |
+| embeddings | `local` (`multilingual-e5-small`, 384 dims, no seu computador) | `workers-ai` (exige o proxy), `voyage`, `mock` |
 
 Trocar o provedor de embeddings muda o espaço vetorial: o app recusa misturar e pede um bot novo.
 
