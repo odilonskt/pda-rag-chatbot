@@ -18,3 +18,8 @@ kv-hashes.json
 *.db
 *.db-*
 .wrangler/
+
+# apresentações da aula
+!/slides/
+/slides/*
+!/slides/*.pptx
