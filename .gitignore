@@ -2,6 +2,8 @@
 /*
 !/app/
 !/proxy/
+!/worker/
+!/PASSO-A-PASSO.html
 !/.gitignore
 !/README.md
 !/GUIA-DO-ALUNO.md
@@ -16,3 +18,8 @@ kv-hashes.json
 *.db
 *.db-*
 .wrangler/
+
+# apresentações da aula
+!/slides/
+/slides/*
+!/slides/*.pptx

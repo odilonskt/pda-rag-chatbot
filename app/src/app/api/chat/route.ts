@@ -52,7 +52,10 @@ export async function POST(req: Request) {
         model: config.model,
         instructions: sistema,
         messages: await convertToModelMessages(messages.slice(-8)),
-        maxOutputTokens: 800,
+        // Modelos Claude 5.x raciocinam antes de responder, e esse raciocínio conta no limite.
+        // Com 800 tokens o raciocínio esgotava o limite e a resposta vinha vazia (finishReason "length").
+        maxOutputTokens: 45000,
+        providerOptions: { anthropic: { effort: "low" } },
         maxRetries: 3,
       });
       writer.merge(toUIMessageStream({ stream: result.stream, sendStart: false, onError: (e) => friendlyAIError(e, config.provider) }));

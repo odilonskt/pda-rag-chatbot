@@ -119,7 +119,7 @@ function localEmbedder(): Embedder {
       if (!pipe) {
         const nome = "@huggingface/transformers";
         const { pipeline } = await import(/* webpackIgnore: true */ nome);
-        pipe = await pipeline("feature-extraction", modelo);
+        pipe = await pipeline("feature-extraction", modelo, { dtype: "q8" });
       }
       const pref = tipo === "consulta" ? "query: " : "passage: ";
       const out = await pipe!(textos.map((t) => pref + t), { pooling: "mean", normalize: true });

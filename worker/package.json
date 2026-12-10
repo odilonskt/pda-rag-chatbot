@@ -1,0 +1,11 @@
+{
+	"name": "meu-agente",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"passo": "node passo.mjs",
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy"
+	},
+	"devDependencies": { "wrangler": "^4" }
+}

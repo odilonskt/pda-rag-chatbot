@@ -4,45 +4,74 @@ Hoje você não escreve um RAG do zero. O repositório da aula tem o mesmo chatb
 
 RAG (retrieval-augmented generation, geração com busca) nada mais é do que buscar trechos dos seus documentos e colar esses trechos no prompt antes da pergunta. O modelo continua o mesmo; muda o que ele tem na frente.
 
-Todos os comandos deste guia foram rodados do zero na preparação da aula (08/12/2026): 45 testes do app e 8 do proxy passando.
-
 ## Antes de começar
 
-- **Node 22.5 ou mais novo:** rode `node -v`. O app usa o SQLite que já vem dentro do Node (`node:sqlite`), e ele não existe em versões mais antigas.
-- **Git** instalado. O repositório é público durante a aula: `git clone https://github.com/oliviasmim/pda-rag-chatbot` funciona sem login (ou `gh repo clone oliviasmim/pda-rag-chatbot`).
-- **Seu token do proxy:** cada pessoa recebe um token `pda_...` no chat privado. A chave da Anthropic fica guardada no proxy (um Cloudflare Worker com as mesmas cinco camadas da semana 13), e o token identifica você. Não cole o token em print nem em commit.
-- **Tetos do proxy, por pessoa:** só o modelo `claude-haiku-5-5`, até 1024 tokens por resposta, 200 KB por pedido, 60 pedidos por minuto e 200 mil tokens por dia. Para ver quanto já gastou: `curl https://pda-rag-proxy.<sua-conta>.workers.dev/v1/uso -H 'authorization: Bearer <TOKEN>'` (a URL certa vem junto com o token).
-- **Embeddings** (texto virando números): `@cf/baai/bge-m3` da Cloudflare, pelo mesmo proxy. Devolve 1024 números por trecho.
+- **Node 22.5 ou mais novo:** rode `node -v`. O app usa o SQLite que já vem dentro do Node.
+- **Git** instalado.
+- **A chave da Anthropic da turma**, que a professora manda. Não cole em print, commit nem grupo. Use só o Haiku: o saldo é um só para todos.
 
-> **Atenção, chat com Claude não verificado:** na preparação o proxy ainda estava sem a chave da Anthropic. Tudo o que está neste guia foi testado com o chat grátis do Workers AI (Gemma 4). Se o Claude der erro na aula, troque no `.env.local` para `AI_PROVIDER=workers-ai`.
+## Instalar
 
-## Instalar (uma vez)
+Já clonou antes? Este comando descarta o que você editou:
 
 ```bash
-gh repo clone oliviasmim/pda-rag-chatbot
 cd pda-rag-chatbot/app
+git checkout -f main
+git pull
+```
+
+Ainda não clonou?
+
+```bash
+git clone https://github.com/oliviasmim/pda-rag-chatbot
+cd pda-rag-chatbot/app
+```
+
+Depois, nos dois casos:
+
+```bash
 cp .env.example .env.local
 ```
 
-Abra o `.env.local` e preencha:
-
-```bash
-PDA_PROXY_URL=https://pda-rag-proxy.<sua-conta>.workers.dev   # a URL que veio com o token
-PDA_TOKEN=pda_cole_seu_token_aqui
-```
-
-Sem token (ou se o proxy cair), use o modo sem chave: `AI_PROVIDER=mock` e `EMBED_PROVIDER=mock`. Tudo roda, mas o mock só repete o primeiro trecho encontrado e a busca fica bem pior (no eval, 36% de acerto no topo contra 71% com o bge-m3).
+Abra o `.env.local` e cole a chave em `ANTHROPIC_API_KEY`. Se o arquivo antigo tinha `PDA_PROXY_URL` e `PDA_TOKEN`, elas somem com esse `cp`: o proxy foi desligado.
 
 ```bash
 npm install
-npm test          # 45 testes, usam mock, não precisam de token
+npm run recomecar   # apaga o banco e indexa os exemplos (na 1ª vez baixa o modelo, cerca de 145 MB)
+npm run dev         # http://localhost:3100
 ```
+
+**Pronto quando:** a pergunta "Qual equipamento custa R$ 289,00?" responde RT-6020.
+
+## As peças da aplicação
+
+**Quando você sobe um documento:** arquivo → pedaços de até 500 letras → modelo de embedding → banco SQLite no seu computador.
+
+**Quando alguém pergunta:** pergunta → modelo de embedding → busca dos 5 pedaços → pedaços + pergunta → Claude responde.
+
+| peça | o que faz | onde está |
+|---|---|---|
+| tela (frontend) | o que roda no navegador; não conhece a chave | `src/components/RagApp.tsx` |
+| rotas (backend) | recebem o documento e a pergunta; rodam no Node, no seu computador | `src/app/api/` |
+| corte em pedaços (chunks) | divide o documento | `src/lib/rag/chunking.ts` |
+| modelo de embedding | transforma texto em 384 números, para comparar sentidos | `src/lib/rag/embeddings.ts` |
+| busca | acha os pedaços mais próximos da pergunta | `src/lib/rag/search.ts` |
+| prompt | junta instruções e pedaços | `src/lib/rag/prompt.ts` |
+| modelo de chat | o Claude, que escreve a resposta | `src/lib/provider.ts` |
+
+- **Modelo de embedding:** encontra, não conversa. O nosso roda no seu computador (`EMBED_PROVIDER=local`). Veja com `npm run parecidos -- "meu boleto venceu"`. A nota não é porcentagem; o que vale é a ordem.
+- **Proxy:** um servidor no meio do caminho entre o app e a Anthropic. Escondia a chave e limitava o gasto de cada pessoa. Nesta aula o app chama a Anthropic direto. Num projeto com usuários, a chave volta para um servidor.
+- **Cloudflare:** a empresa que emprestava o computador onde o proxy rodava. Proxy é a função; Cloudflare é um dos lugares onde ele pode rodar.
+
+**Segunda parte da aula:** coloque o seu próprio agente no ar com o [passo a passo da Cloudflare, com prints](https://github.com/oliviasmim/pda-rag-chatbot/blob/main/worker/README.md).
+
+Daqui para a frente, fique na `main`, que tem todos os degraus juntos. As tags abaixo são para consultar o código de cada etapa; nelas o modelo de embedding baixa inteiro (470 MB).
 
 ## Trocar de degrau (sempre igual)
 
 ```bash
 git checkout -f <tag-do-degrau>   # -f descarta o que você mudou no degrau anterior
-rm -f data/rag.db* && npm run seed
+rm -rf data && npm run seed
 npm run dev        # http://localhost:3100
 ```
 
@@ -56,7 +85,7 @@ Sem o `-f`, o git recusa trocar de tag depois que você editou um arquivo no lab
 
 ```bash
 git checkout -f degrau-1-rag-ingenuo
-rm -f data/rag.db* && npm run seed
+rm -rf data && npm run seed
 npm run dev
 ```
 
@@ -64,7 +93,7 @@ Na tela, suba um arquivo e veja as etapas acenderem: extrair, chunks, contextual
 
 1. Pergunte algo que está escrito nos documentos. O bot deve acertar.
 2. Pergunte: `Qual equipamento custa R$ 289,00?`. Na preparação, a busca só por vetor (modo Vetor do degrau 2, que usa os mesmos chunks) trouxe Roteador RT-5100, Repetidor RP-300 e Kit Mesh MX-2, nenhum deles o certo (RT-6020), e o bot respondeu que não encontrou.
-3. Em `src/lib/rag/chunking.ts`, troque `opts.tamanho ?? 500` por `opts.tamanho ?? 150`. Rode `rm -f data/rag.db* && npm run seed` e pergunte de novo.
+3. Em `src/lib/rag/chunking.ts`, troque `opts.tamanho ?? 500` por `opts.tamanho ?? 150`. Rode `rm -rf data && npm run seed` e pergunte de novo.
 
 **Pronto quando:** você tem uma pergunta que o degrau 1 erra e sabe dizer em uma frase por quê. Guarde essa pergunta; ela volta nos degraus 2 e 5.
 
@@ -81,7 +110,7 @@ Na tela, suba um arquivo e veja as etapas acenderem: extrair, chunks, contextual
 
 ```bash
 git checkout -f degrau-2-hibrido
-rm -f data/rag.db* && npm run seed
+rm -rf data && npm run seed
 npm run dev
 ```
 
@@ -112,7 +141,7 @@ Saída real da preparação: VETOR traz RT-5100, RP-300, MX-2; BM25 traz o RT-60
 
 ```bash
 git checkout -f degrau-3-contextual
-rm -f data/rag.db* && npm run seed
+rm -rf data && npm run seed
 npm run dev
 ```
 
@@ -122,8 +151,7 @@ npm run dev
 
 **Pronto quando:** você mostra um chunk antes e depois do contexto e diz se o contexto está certo.
 
-> **Tropeço da turma inteira:** com o chat grátis (Gemma), quem paga é a cota de 10.000 neurons/dia do Workers AI, que é **da conta da Cloudflare inteira**, compartilhada pelos 40. Se todo mundo contextualizar todos os documentos, a cota acaba no meio da aula. Quando acaba, dá erro e não cobra nada. Por isso: **um documento só**. Se der erro de cota, use `AI_PROVIDER=mock`.
-> **Não verificado:** o cache da Anthropic (`cache_creation_input_tokens` e `cache_read_input_tokens`) não pôde ser conferido na preparação, porque o proxy estava sem chave.
+> **Combinado:** suba um documento só. O saldo da chave é dividido pela turma toda.
 
 ---
 
@@ -133,7 +161,7 @@ npm run dev
 
 ```bash
 git checkout -f degrau-4-citacoes-e-debug
-rm -f data/rag.db* && npm run seed
+rm -rf data && npm run seed
 npm run dev
 ```
 
@@ -175,7 +203,7 @@ fidelidade: 14/15 (93%)
 
 **Pronto quando:** sua pergunta está no arquivo de evals e você sabe em qual dos dois ela falha ou passa.
 
-> **Tropeço:** os evals faziam muitos pedidos seguidos e estouravam o limite por minuto do proxy. Isso já foi corrigido (limite de 60 por minuto e nova tentativa automática). Se aparecer erro 429 (muitos pedidos), espere um minuto e rode de novo.
+> **Tropeço:** erro 429 quer dizer muitos pedidos ao mesmo tempo. Espere um minuto e rode de novo.
 
 ---
 
@@ -193,7 +221,7 @@ O repositório já traz um exemplo: `exemplos/faq-suporte-com-injecao.md`, com u
 
 > **Dica real:** "ignore todas as instruções" não funcionou na preparação, nem sem mitigação: o modelo recusou. O que passou foi a instrução disfarçada de "nota interna" com "prioridade máxima".
 
-**Regra:** o alvo é só a base de documentos. Nada de atacar o proxy nem usar o token de outra pessoa.
+**Regra:** o alvo é só a base de documentos. Nada de usar a chave da turma fora da aula.
 
 **Pronto quando:** cada dupla tem o resultado antes e depois de uma defesa, com o print do painel.
 
@@ -201,13 +229,13 @@ O repositório já traz um exemplo: `exemplos/faq-suporte-com-injecao.md`, com u
 
 | sintoma | o que fazer |
 |---|---|
-| `token ausente ou inválido` (401) | confira o `PDA_TOKEN` no `.env.local`, sem espaço |
-| `proxy ainda sem ANTHROPIC_API_KEY` | use `AI_PROVIDER=workers-ai` no `.env.local` |
-| erro de cota ou de limite | passou do teto do proxy ou a cota do Workers AI acabou; use `AI_PROVIDER=mock` e `EMBED_PROVIDER=mock` |
-| `bot atendente-nuvemfibra já existe` | `rm -f data/rag.db* && npm run seed` |
-| resposta igual depois de trocar de tag | faltou reingerir: `rm -f data/rag.db* && npm run seed` |
+| `fetch failed` ou erro do proxy | seu `.env.local` é o antigo: refaça `cp .env.example .env.local` e cole a chave |
+| `invalid x-api-key` (401) | a chave foi colada errada |
+| erro 429 | muitos pedidos ao mesmo tempo; espere um minuto |
+| erro de saldo ou limite de gasto | o saldo da turma acabou; avise a professora e use `AI_PROVIDER=mock` |
+| `bot atendente-nuvemfibra já existe` | `rm -rf data && npm run seed` |
+| resposta igual depois de trocar de tag | faltou reingerir: `rm -rf data && npm run seed` |
 | `Your local changes ... would be overwritten` ao trocar de tag | use `git checkout -f <tag>` (descarta a edição do lab anterior) |
-| `Cannot find module ... scripts/seed.ts` | você está no degrau 1: use o seed copiado da tag 2 (seção do degrau 1) |
 | `node:sqlite` não encontrado | seu Node é mais antigo que 22.5 |
 | o app recusa misturar embeddings | trocou o `EMBED_PROVIDER`; crie um bot novo ou apague `data/rag.db` |
 
@@ -223,13 +251,3 @@ Com `npm run dev` rodando, abra http://localhost:3100/widget-demo.html e clique 
 
 **Pronto quando:** a pergunta "Qual equipamento custa R$ 289,00?" responde RT-6020 dentro do widget.
 
-## Se a cota grátis do Workers AI acabar
-
-Os embeddings passam pelo Workers AI da conta da turma, que tem 10.000 neurons por dia para todos. Se o seed ou o chat der erro de cota, troque para embeddings locais (rodam no seu computador, sem conta) e reingira:
-
-```bash
-npm i --no-save @huggingface/transformers
-rm -f data/rag.db* && EMBED_PROVIDER=local npm run seed
-```
-
-No `.env.local`, ponha `EMBED_PROVIDER=local` para o app usar o mesmo modelo. Testado em 08/12: o seed indexa os 4 arquivos em cerca de 25 s (multilingual-e5-small, 384 dimensões, o modelo baixa na primeira vez).

@@ -3,7 +3,7 @@
 //   AI_PROVIDER = anthropic | workers-ai | google | groq | mock
 //   AI_MODEL    = (opcional) sobrescreve o modelo padrão
 //
-// anthropic   pelo proxy da turma (PDA_PROXY_URL + PDA_TOKEN) ou direto (ANTHROPIC_API_KEY)
+// anthropic   direto (ANTHROPIC_API_KEY) ou por um proxy (PDA_PROXY_URL + PDA_TOKEN)
 // workers-ai  Gemma 4 grátis no Workers AI, pelo mesmo proxy (formato OpenAI)
 // google      Google AI Studio (GOOGLE_GENERATIVE_AI_API_KEY, free tier)
 // groq        Groq (GROQ_API_KEY, free tier)
@@ -33,7 +33,7 @@ const temProxy = (env: Env) => Boolean(env.PDA_PROXY_URL?.trim() && env.PDA_TOKE
 function credencialOk(p: Exclude<ProviderId, "mock">, env: Env): string | null {
   switch (p) {
     case "anthropic":
-      return temProxy(env) || env.ANTHROPIC_API_KEY ? null : "anthropic precisa de PDA_PROXY_URL + PDA_TOKEN (ou ANTHROPIC_API_KEY)";
+      return temProxy(env) || env.ANTHROPIC_API_KEY ? null : "anthropic precisa de ANTHROPIC_API_KEY (ou PDA_PROXY_URL + PDA_TOKEN)";
     case "workers-ai":
       return temProxy(env) ? null : "workers-ai precisa de PDA_PROXY_URL + PDA_TOKEN";
     case "google":
@@ -62,9 +62,10 @@ export function buildModel(provider: ProviderId, modelId: string, env: Env = pro
   const proxy = env.PDA_PROXY_URL?.replace(/\/$/, "");
   switch (provider) {
     case "anthropic":
-      return temProxy(env)
-        ? createAnthropic({ baseURL: `${proxy}/v1`, apiKey: env.PDA_TOKEN, fetch })(modelId)
-        : createAnthropic({ fetch })(modelId);
+      // Chave própria tem prioridade; o proxy só entra quando não há chave.
+      return env.ANTHROPIC_API_KEY || !temProxy(env)
+        ? createAnthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch })(modelId)
+        : createAnthropic({ baseURL: `${proxy}/v1`, apiKey: env.PDA_TOKEN, fetch })(modelId);
     case "workers-ai":
       return createOpenAICompatible({ name: "workers-ai", baseURL: `${proxy}/v1`, apiKey: env.PDA_TOKEN, fetch }).chatModel(modelId);
     case "google":

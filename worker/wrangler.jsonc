@@ -1,0 +1,9 @@
+{
+	"name": "meu-agente",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	// deixa os logs guardados no painel da Cloudflare
+	"observability": { "enabled": true },
+	// dá ao código o env.AI, que chama os modelos da Cloudflare
+	"ai": { "binding": "AI", "remote": true }
+}
