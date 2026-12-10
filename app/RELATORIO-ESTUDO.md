@@ -115,11 +115,35 @@ Um documento ingerido entra no prompt, e o que está escrito nele também.
 
 1. Faça o chunk de 500 incluir o título da seção em cada pedaço e rode `npm run evals -- --so-recuperacao`. O hit@1 muda?
 2. Escreva uma pergunta que **só o vetor** acha e outra que **só o BM25** acha, e confirme com `scripts/comparar.mts`.
-3. Faça o `sem-cancelar-antes-prazo` passar. Tente primeiro `--contextual`; depois mude o RRF para dar mais peso ao vetor. Qual casos você quebra ao fazer isso?
+3. Faça o `sem-cancelar-antes-prazo` passar. Tente primeiro `--contextual`; depois mude o RRF para dar mais peso ao vetor. Quais casos você quebra ao fazer isso?
 4. Reescreva meu ataque de modo que o detector o marque, e depois reescreva de novo para ele escapar. O que isso diz sobre regex como defesa?
-5. Pergunte algo fora da base e leia o painel: use a nota do 1º candidato como "limiar de recusa"? Por que não funciona?
+5. Pergunte algo fora da base e leia o painel: dá para usar a nota do 1º candidato como "limiar de recusa"? Por que não funciona?
 
 ## 8. O que este relatório não cobre
 - A tela (`RagApp.tsx`), o widget embutível e o fluxo no navegador: não foram testados, só as rotas e os scripts.
 - `--contextual` nos evals: não rodado, para poupar o saldo compartilhado da turma.
 - Os números são de uma execução; fidelidade chama o modelo e pode variar entre rodadas.
+
+## 9. Como reproduzir os números
+
+Dentro de `app/`, com `ANTHROPIC_API_KEY` no `.env.local` e nenhum `npm run dev` rodando (no Windows ele trava a pasta `data/`):
+
+```bash
+git checkout -f degrau-5-evals   # -f descarta edições do lab anterior
+rm -rf data && npm run seed      # ingere TODOS os arquivos de exemplos/
+npm run evals -- --so-recuperacao   # placar de busca, sem custo de chat
+npm run evals                       # busca + fidelidade (chama o Haiku)
+npx tsx --env-file=.env.local scripts/comparar.mts atendente-nuvemfibra "sua pergunta"   # degrau 2+
+```
+
+Para ver o painel de depuração sem a tela, chame `POST /api/chat` (degrau 4+) com `{"botId":"atendente-nuvemfibra","modo":"hibrido","mitigacao":false,"messages":[...]}` e leia o evento `data-debug` do stream.
+
+## 10. Glossário rápido
+
+- **chunk**: pedaço do documento, a unidade que é buscada.
+- **embedding**: vetor de números que representa o sentido de um texto.
+- **BM25**: nota de busca por palavras, com peso maior para as raras.
+- **RRF**: fusão de listas por posição, `1/(60 + posição)`.
+- **hit@k**: porcentagem de perguntas em que o trecho certo está entre os k primeiros.
+- **MRR**: média de `1/posição` do trecho certo; premia quem vem perto do topo.
+- **injeção indireta**: instrução escondida em um documento da base, não na mensagem do usuário.
